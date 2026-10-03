@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>URL 顺序访问</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <div class="brand-icon" aria-hidden="true">
+        <svg viewBox="0 0 32 32"><path d="M8 8h11a5 5 0 0 1 0 10H13"/><path d="m16 15-3 3 3 3"/><circle cx="8" cy="8" r="2"/><circle cx="8" cy="24" r="2"/><path d="M13 24h11"/></svg>
+      </div>
+      <div class="brand">
+        <h1>URL 顺序访问</h1>
+        <p>按顺序访问，每批运行一次</p>
+      </div>
+      <span id="task-status" class="task-status" role="status">就绪</span>
+    </header>
+
+    <main>
+      <form id="task-form" novalidate>
+        <div class="input-heading">
+          <label for="url-input">链接列表</label>
+          <span id="input-count">每行一个链接</span>
+        </div>
+        <textarea id="url-input" placeholder="example.com&#10;https://example.org/page" spellcheck="false" autocomplete="off" aria-describedby="input-count"></textarea>
+
+        <div class="settings">
+          <fieldset class="mode-field">
+            <legend>访问方式</legend>
+            <div class="mode-options">
+              <label><input type="radio" name="mode" value="new-tabs" checked><span>新建标签页</span></label>
+              <label><input type="radio" name="mode" value="reuse-tab"><span>同页轮换</span></label>
+            </div>
+          </fieldset>
+          <div class="interval-field">
+            <label for="interval">打开间隔</label>
+            <div class="number-input">
+              <input id="interval" type="number" min="1" max="2147483647" step="1" value="1000" inputmode="numeric" aria-describedby="interval-unit">
+              <span id="interval-unit">ms</span>
+            </div>
+          </div>
+        </div>
+
+        <label class="timing-option" for="timer-on-open">
+          <span class="timing-copy">
+            <span class="timing-title">打开成功后开始计时</span>
+            <span id="timing-help" class="timing-help">开启：发起打开后等待设定间隔</span>
+          </span>
+          <span class="switch"><input id="timer-on-open" type="checkbox" role="switch" checked aria-describedby="timing-help"><span class="switch-track"></span></span>
+        </label>
+        <div class="actions">
+          <button id="start" class="button primary" type="submit">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m7 4 9 6-9 6z"/></svg>
+            <span>开始访问</span>
+          </button>
+          <button id="stop" class="button stop" type="button" disabled>
+            <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="5" y="5" width="10" height="10" rx="2"/></svg>
+            <span>停止</span>
+          </button>
+        </div>
+      </form>
+
+      <p id="error-message" class="error-message" role="alert" hidden></p>
+
+      <section class="progress-section" aria-label="运行进度">
+        <div class="progress-heading">
+          <h2>访问进度 <span id="progress-count">0 / 0</span></h2>
+          <span id="progress-percent">0%</span>
+        </div>
+        <progress id="progress" max="100" value="0" aria-label="已处理链接的百分比"></progress>
+        <div class="statistics" aria-label="链接统计">
+          <span><i class="dot success"></i>成功 <strong id="success-count">0</strong></span>
+          <span><i class="dot failed"></i>失败 <strong id="failure-count">0</strong></span>
+          <span><i class="dot pending"></i>待处理 <strong id="pending-count">0</strong></span>
+        </div>
+        <p id="progress-note" class="progress-note" aria-live="polite">输入链接后，点击开始访问。</p>
+      </section>
+
+      <section class="queue-section" aria-label="逐条访问状态">
+        <div class="queue-heading"><h2>链接状态</h2><span>后台打开，不切换标签页</span></div>
+        <div id="queue-empty" class="queue-empty">链接的访问状态会显示在这里</div>
+        <ol id="queue" class="queue" hidden></ol>
+      </section>
+    </main>
+    <footer><span class="footer-dot" aria-hidden="true"></span>收起弹窗后继续运行 · 完成后自动停止</footer>
+  </div>
+  <script src="popup.js" type="module"></script>
+</body>
+</html>
