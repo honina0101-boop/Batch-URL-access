@@ -162,7 +162,7 @@ async function startTask(browser, popup, input, config = {}) {
   await evaluate(browser, popup.sessionId,
     "(async () => { const config = " + JSON.stringify(values) +
     "; document.querySelector('#url-input').value = " + JSON.stringify(input) +
-    "; document.querySelector('#interval').value = config.intervalMs;" +
+    "; document.querySelector('#interval').value = config.intervalMs / 1000;" +
     "document.querySelectorAll('input[name=mode]').forEach(radio => radio.checked = radio.value === config.mode);" +
     "document.querySelector('#timer-on-open').checked = config.startTimerOnOpen;" +
     "document.querySelector('#url-input').dispatchEvent(new Event('input',{bubbles:true}));" +
@@ -249,6 +249,47 @@ async function runBrowser(definition) {
     popup = await openPopupPage(browser);
     console.log("Loaded " + definition.name + " " + browser.version + " (" + browser.extensionId + ")");
 
+    await check("seconds conversion, saved settings, clear input and timing labels", async () => {
+      await evaluate(browser, popup.sessionId,
+        "chrome.runtime.sendMessage({target:'background',type:'SAVE_DRAFT',input:'example.com'," +
+        "config:{mode:'reuse-tab',intervalMs:15000,startTimerOnOpen:false}})");
+      await browser.cdp.send("Target.closeTarget", { targetId: popup.targetId });
+      popup = await openPopupPage(browser);
+      assert.deepEqual(await evaluate(browser, popup.sessionId,
+        "[document.querySelector('#interval').value,document.querySelector('#interval-unit').textContent," +
+        "document.querySelector('#timing-help').textContent]"),
+      ["15", "秒", "页面加载完成后倒计时，超时30秒"]);
+      await evaluate(browser, popup.sessionId, "document.querySelector('#clear-input').click()");
+      let state = await readState(browser, popup);
+      assert.equal(state.draft.input, "");
+      assert.equal(state.draft.config.intervalMs, 15000);
+      assert.equal(state.draft.config.mode, "reuse-tab");
+      assert.equal(await evaluate(browser, popup.sessionId,
+        "document.querySelector('#clear-input').disabled"), true);
+      await browser.cdp.send("Target.closeTarget", { targetId: popup.targetId });
+      popup = await openPopupPage(browser);
+      assert.equal(await evaluate(browser, popup.sessionId,
+        "document.querySelector('#url-input').value"), "");
+      await evaluate(browser, popup.sessionId,
+        "document.querySelector('#interval').value='0.123';" +
+        "document.querySelector('#interval').dispatchEvent(new Event('input',{bubbles:true}));" +
+        "document.querySelector('#timer-on-open').click()");
+      state = await readState(browser, popup);
+      assert.equal(state.draft.config.intervalMs, 123);
+      assert.equal(state.draft.config.startTimerOnOpen, true);
+      assert.equal(await evaluate(browser, popup.sessionId,
+        "document.querySelector('#timing-help').textContent"), "发起后就开始计时");
+      for (const invalid of ["0", "0.0001", "2147483.648", ""]) {
+        await evaluate(browser, popup.sessionId,
+          "document.querySelector('#url-input').value='example.com';" +
+          "document.querySelector('#interval').value=" + JSON.stringify(invalid) + ";" +
+          "document.querySelector('#task-form').requestSubmit()");
+        await waitFor(() => evaluate(browser, popup.sessionId,
+          "document.querySelector('#error-message').textContent.includes('最多三位小数')"));
+        assert.equal((await readState(browser, popup)).job, null);
+      }
+    });
+
     await check("new tabs, original window, no focus stealing, exact completion", async () => {
       const before = await evaluate(browser, popup.sessionId,
         "chrome.tabs.query({active:true,currentWindow:true}).then(tabs => tabs[0].id)");
@@ -332,7 +373,7 @@ async function runBrowser(definition) {
         base + "/fast?case=stop1", base + "/fast?case=stop2"
       ].join("\n"), { intervalMs: 650 });
       assert.equal(await evaluate(browser, popup.sessionId,
-        "document.querySelector('#url-input').disabled && !document.querySelector('#stop').disabled"), true);
+        "document.querySelector('#url-input').disabled && document.querySelector('#clear-input').disabled && !document.querySelector('#stop').disabled"), true);
       await evaluate(browser, popup.sessionId, "document.querySelector('#stop').click()");
       const stopped = await waitFor(async () => {
         const state = await readState(browser, popup);

@@ -32,7 +32,7 @@ test("normalizes ports, localhost, IDNs, paths and fragments", () => {
 test("interval validation rejects zero, negative, non-integer and overflow delays", () => {
   assert.deepEqual(validateConfig(), DEFAULT_CONFIG);
   for (const intervalMs of [0, -1, 1.5, NaN, Infinity, "1000", MAX_DELAY_MS + 1]) {
-    assert.throws(() => validateConfig({ intervalMs }), /整数毫秒/);
+    assert.throws(() => validateConfig({ intervalMs }), /秒，最多三位小数/);
   }
   assert.equal(validateConfig({ intervalMs: 1 }).intervalMs, 1);
   assert.equal(validateConfig({ intervalMs: MAX_DELAY_MS }).intervalMs, MAX_DELAY_MS);

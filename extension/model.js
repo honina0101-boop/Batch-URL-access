@@ -19,7 +19,7 @@ export function validateConfig(value = {}) {
   }
   if (!Number.isInteger(config.intervalMs) || config.intervalMs < 1 ||
       config.intervalMs > MAX_DELAY_MS) {
-    throw new Error("间隔必须是 1 至 2,147,483,647 之间的整数毫秒。");
+    throw new Error("间隔请输入 0.001 至 2,147,483.647 秒，最多三位小数。");
   }
   if (typeof config.startTimerOnOpen !== "boolean") {
     throw new Error("计时开关的设置无效。");

@@ -5,7 +5,7 @@ const elements = Object.fromEntries([
   "url-input", "interval", "timer-on-open", "timing-help", "start", "stop", "task-form",
   "error-message", "input-count", "task-status", "progress", "progress-count",
   "progress-percent", "success-count", "failure-count", "pending-count", "progress-note",
-  "queue-empty", "queue"
+  "queue-empty", "queue", "clear-input"
 ].map((id) => [id, byId(id)]));
 
 let currentState = { draft: { input: "", config: { ...DEFAULT_CONFIG } }, job: null };
@@ -31,7 +31,7 @@ function readDraft() {
     input: elements["url-input"].value,
     config: {
       mode: document.querySelector('input[name="mode"]:checked').value,
-      intervalMs: input === "" ? null : Number(input),
+      intervalMs: input === "" ? null : Math.round(Number(input) * 1000),
       startTimerOnOpen: elements["timer-on-open"].checked
     }
   };
@@ -39,7 +39,7 @@ function readDraft() {
 
 function applyDraft(draft) {
   elements["url-input"].value = draft.input || "";
-  elements["interval"].value = draft.config?.intervalMs ?? "";
+  elements["interval"].value = draft.config?.intervalMs == null ? "" : draft.config.intervalMs / 1000;
   const mode = ["new-tabs", "reuse-tab"].includes(draft.config?.mode) ?
     draft.config.mode : DEFAULT_CONFIG.mode;
   document.querySelector('input[name="mode"][value="' + mode + '"]').checked = true;
@@ -104,8 +104,8 @@ function renderCountdown() {
   } else if (job.status !== "running") {
     note.textContent = job.message || "任务已结束。";
   } else if (job.phase === "waiting") {
-    const remaining = Math.max(0, Math.ceil(job.timer.dueAt - Date.now()));
-    note.textContent = remaining ? "下一条将在 " + remaining.toLocaleString() + " ms 后打开。" :
+    const remaining = Math.max(0, Math.ceil((job.timer.dueAt - Date.now()) / 100) / 10);
+    note.textContent = remaining ? "下一条将在 " + remaining.toLocaleString() + " 秒后打开。" :
       "正在准备下一条链接…";
   } else if (job.phase === "loading") {
     note.textContent = "正在等待第 " + (job.currentIndex + 1) + " 条链接加载完成…";
@@ -133,9 +133,10 @@ function render() {
   }
   elements.start.disabled = running || busy;
   elements.stop.disabled = !running || busy;
+  elements["clear-input"].disabled = running || busy || !elements["url-input"].value;
   elements.start.querySelector("span").textContent = running ? "正在访问…" : "开始访问";
   elements["timing-help"].textContent = elements["timer-on-open"].checked ?
-    "开启：发起打开后等待设定间隔" : "关闭：加载完成后计时，超时 30 秒";
+    "发起后就开始计时" : "页面加载完成后倒计时，超时30秒";
   elements["progress-count"].textContent = summary.processed + " / " + summary.total;
   elements["progress-percent"].textContent = summary.percent + "%";
   elements.progress.value = summary.percent;
@@ -165,6 +166,12 @@ async function saveDraft() {
 }
 
 elements["url-input"].addEventListener("input", saveDraft);
+elements["clear-input"].addEventListener("click", async () => {
+  if (busy || currentState.job?.status === "running") return;
+  elements["url-input"].value = "";
+  await saveDraft();
+  elements["url-input"].focus();
+});
 elements.interval.addEventListener("input", saveDraft);
 elements["timer-on-open"].addEventListener("change", saveDraft);
 for (const input of document.querySelectorAll('input[name="mode"]')) {
@@ -175,6 +182,10 @@ elements["task-form"].addEventListener("submit", async (event) => {
   event.preventDefault();
   if (busy || currentState.job?.status === "running") return;
   showError();
+  if (!elements.interval.validity.valid || elements.interval.value === "") {
+    showError("间隔请输入 0.001 至 2,147,483.647 秒，最多三位小数。");
+    return;
+  }
   busy = true;
   render();
   try {

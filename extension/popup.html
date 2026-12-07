@@ -23,7 +23,10 @@
       <form id="task-form" novalidate>
         <div class="input-heading">
           <label for="url-input">链接列表</label>
-          <span id="input-count">每行一个链接</span>
+          <div class="input-tools">
+            <span id="input-count">每行一个链接</span>
+            <button id="clear-input" type="button" disabled>一键清除</button>
+          </div>
         </div>
         <textarea id="url-input" placeholder="example.com&#10;https://example.org/page" spellcheck="false" autocomplete="off" aria-describedby="input-count"></textarea>
 
@@ -38,17 +41,14 @@
           <div class="interval-field">
             <label for="interval">打开间隔</label>
             <div class="number-input">
-              <input id="interval" type="number" min="1" max="2147483647" step="1" value="1000" inputmode="numeric" aria-describedby="interval-unit">
-              <span id="interval-unit">ms</span>
+              <input id="interval" type="number" min="0.001" max="2147483.647" step="0.001" value="1" inputmode="decimal" aria-describedby="interval-unit">
+              <span id="interval-unit">秒</span>
             </div>
           </div>
         </div>
 
         <label class="timing-option" for="timer-on-open">
-          <span class="timing-copy">
-            <span class="timing-title">打开成功后开始计时</span>
-            <span id="timing-help" class="timing-help">开启：发起打开后等待设定间隔</span>
-          </span>
+          <span id="timing-help" class="timing-title">发起后就开始计时</span>
           <span class="switch"><input id="timer-on-open" type="checkbox" role="switch" checked aria-describedby="timing-help"><span class="switch-track"></span></span>
         </label>
         <div class="actions">
